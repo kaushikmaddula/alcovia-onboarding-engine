@@ -1,0 +1,16 @@
+{
+  "name": "alcovia-onboarding-engine",
+  "version": "1.0.0",
+  "description": "Zero-touch student onboarding and engagement engine (Alcovia take-home)",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
