@@ -40,6 +40,7 @@ const describeJob = (ctx, job) => {
   const p = JSON.parse(job.payload);
   if (job.type === 'reminder') return `Reminder ${p.n} (${p.stage === 'AWAITING_FORM' ? 'form' : 'app'})`;
   if (job.type === 'engagement') return 'Daily study-log check';
+  if (job.type === 'session') return p.kind === 'reminder' ? 'Mentor session reminder' : 'Check if the mentor session was attended';
   const m = ctx.db.prepare('SELECT role, channel, template FROM messages WHERE id = ?').get(p.messageId);
   return m ? `Send ${m.template.replace(/_/g, ' ')} to ${m.role} by ${m.channel}` : 'Send a message';
 };

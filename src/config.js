@@ -15,7 +15,7 @@ export const DEFAULT_CONFIG = {
   appLinkTtlHours: 720, // 30 days
   stuckAfterHours: 48,
   retry: { maxAttempts: 4, backoffMinutes: [1, 5, 15] },
-  engagement: { checkTimeIst: '18:00', nudgeParentAfterDays: 2, escalateCroAfterDays: 3 },
+  engagement: { checkTimeIst: '18:00', nudgeParentAfterDays: 2, escalateCroAfterDays: 3, sessionReminderHours: 2, sessionMissedAfterMinutes: 60 },
   cros: [
     { id: 'cro_priya', name: 'Priya Sharma', email: 'priya.cro@alcovia.example' },
     { id: 'cro_arjun', name: 'Arjun Rao', email: 'arjun.cro@alcovia.example' },
@@ -51,6 +51,11 @@ export const DEFAULT_CONFIG = {
     log_nudge_parent: 'Hi {{parentName}}, {{studentFirstName}} has not logged study for {{days}} days. A gentle word from you helps.',
     inactive_escalation_cro:
       '{{studentName}} has not logged study for {{days}} days (last log: {{lastLog}}). Nudges sent to the student and parent. Please check in.',
+    session_reminder_student: 'Hi {{studentFirstName}}, your mentor session is at {{when}}. See you there!',
+    session_reminder_parent: 'Hi {{parentName}}, {{studentFirstName}} has a mentor session at {{when}}.',
+    session_missed_student: 'Hi {{studentFirstName}}, we missed you at your mentor session ({{when}}). Reply here and we will find a new time.',
+    session_missed_parent: 'Hi {{parentName}}, {{studentFirstName}} missed the mentor session at {{when}}. {{croName}} will call to set a new time.',
+    session_missed_cro: '{{studentName}} missed the mentor session at {{when}}. Please call {{parentName}} on {{parentPhone}} to rebook.',
   },
   questionTree: {
     questions: [
@@ -167,6 +172,8 @@ export function validateConfig(cfg) {
   } catch (e) {
     errors.push(`Quiet hours: ${e.message}`);
   }
+  num(cfg.engagement?.sessionReminderHours, 'Session reminder (hours before)', 0);
+  num(cfg.engagement?.sessionMissedAfterMinutes, 'Mark session missed after (minutes)', 5);
   try {
     parseHHMM(cfg.engagement.checkTimeIst);
   } catch (e) {
@@ -187,7 +194,8 @@ export function loadConfig(db) {
   if (!row) return clone(DEFAULT_CONFIG);
   // New default keys show up even if an older config was saved.
   const saved = JSON.parse(row.value);
-  return { ...clone(DEFAULT_CONFIG), ...saved, templates: { ...DEFAULT_CONFIG.templates, ...saved.templates } };
+  const d = clone(DEFAULT_CONFIG);
+  return { ...d, ...saved, engagement: { ...d.engagement, ...saved.engagement }, templates: { ...d.templates, ...saved.templates } };
 }
 
 export function saveConfig(db, cfg) {

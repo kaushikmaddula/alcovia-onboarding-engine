@@ -127,6 +127,15 @@ CREATE TABLE IF NOT EXISTS provider_outbox (
   accepted_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL,
+  starts_at INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'scheduled',
+  created_at INTEGER NOT NULL,
+  marked_at INTEGER
+);
+
 CREATE TABLE IF NOT EXISTS study_logs (
   student_id TEXT NOT NULL,
   date TEXT NOT NULL,

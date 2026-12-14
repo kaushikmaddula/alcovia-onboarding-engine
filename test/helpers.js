@@ -10,7 +10,7 @@ export const ist = (date, time) => Date.parse(`${date}T${time}:00+05:30`);
 
 export function freshEngine(startAt = ist('2026-12-14', '14:00'), opts = {}) {
   const dbPath = join(mkdtempSync(join(tmpdir(), 'alcovia-')), 'test.db');
-  const ctx = createEngine({ dbPath, baseUrl: 'http://test', ...opts });
+  const ctx = createEngine({ dbPath, baseUrl: 'http://test', frozenClock: true, ...opts });
   ctx.setNow(startAt);
   return ctx;
 }

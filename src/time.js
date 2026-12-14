@@ -27,6 +27,14 @@ export function istMidnight(ms) {
   return Math.floor((ms + IST_OFFSET_MS) / DAY) * DAY - IST_OFFSET_MS;
 }
 
+// "2026-12-15T17:30" (a time typed in IST) -> UTC milliseconds, or null.
+export function parseIstLocal(text) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})$/.exec(String(text).trim());
+  if (!m) return null;
+  const [, y, mo, d, h, min] = m.map(Number);
+  return Date.UTC(y, mo - 1, d, h, min) - IST_OFFSET_MS;
+}
+
 // "2026-12-14" for the IST calendar day of `ms`.
 export function istDate(ms) {
   return new Date(ms + IST_OFFSET_MS).toISOString().slice(0, 10);

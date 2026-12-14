@@ -76,7 +76,7 @@ test('a crash right after the provider accepted a message does not send it twice
   ctx.close();
 
   // "Restart": a brand-new engine on the same database file.
-  const restarted = createEngine({ dbPath, baseUrl: 'http://test' });
+  const restarted = createEngine({ dbPath, baseUrl: 'http://test', frozenClock: true });
   await advanceTime(restarted, 5 * MINUTE); // lease of the half-done job runs out
   const firstLinks = outbox(restarted).filter((r) => r.body.includes('/f/') && r.channel === 'whatsapp');
   assert.equal(firstLinks.length, 1, 'the parent got the link exactly once');
@@ -90,7 +90,7 @@ test('a restart loses no scheduled reminders', async () => {
   await run(ctx);
   const dbPath = ctx.db.location();
   ctx.close();
-  const restarted = createEngine({ dbPath, baseUrl: 'http://test' });
+  const restarted = createEngine({ dbPath, baseUrl: 'http://test', frozenClock: true });
   await advanceTime(restarted, 9 * HOUR); // 1 PM and 5 PM reminders
   assert.equal(outbox(restarted).filter((r) => r.body.startsWith('Hi Meena Rao, a gentle reminder') && r.channel === 'whatsapp').length, 2);
 });

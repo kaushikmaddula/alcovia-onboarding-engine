@@ -9,9 +9,9 @@ import { saveConfig } from './config.js';
 import { validateTree } from './questions.js';
 import { checkToken } from './tokens.js';
 import { logEvent } from './events.js';
-import { HOUR, DAY, nextIstTime, istDate } from './time.js';
+import { HOUR, DAY, nextIstTime, istDate, parseIstLocal } from './time.js';
 import * as P from './pipeline.js';
-import { logStudy } from './engagement.js';
+import { logStudy, bookSession, markSessionAttended } from './engagement.js';
 import * as A from './views/admin.js';
 import * as V from './views/public.js';
 import { html } from './views/layout.js';
@@ -230,6 +230,16 @@ app.post('/admin/trials', async (req, res) => {
   back(res, '/admin', `Trial: ${result.outcome}`);
 });
 
+app.post('/admin/students/:id/book-session', (req, res) => {
+  const result = bookSession(engine, req.params.id, parseIstLocal(req.body.startsAt));
+  back(res, `/admin/students/${req.params.id}`, result.error ?? 'Mentor session booked.', Boolean(result.error));
+});
+
+app.post('/admin/sessions/:id/attended', (req, res) => {
+  markSessionAttended(engine, req.params.id);
+  back(res, `/admin/students/${req.body.studentId}`, 'Marked as attended.');
+});
+
 app.post('/admin/students/:id/:action', (req, res) => {
   const id = req.params.id;
   const actions = {
@@ -307,7 +317,13 @@ app.post('/admin/settings', (req, res) => {
     appLinkTtlHours: num(b.appLinkTtlHours),
     quietHours: { start: String(b.quietStart).trim(), end: String(b.quietEnd).trim() },
     retry: { maxAttempts: num(b.retryMaxAttempts), backoffMinutes: String(b.retryBackoff).split(',').map(num).filter((n) => n > 0) },
-    engagement: { checkTimeIst: String(b.checkTimeIst).trim(), nudgeParentAfterDays: num(b.nudgeParentAfterDays), escalateCroAfterDays: num(b.escalateCroAfterDays) },
+    engagement: {
+      checkTimeIst: String(b.checkTimeIst).trim(),
+      nudgeParentAfterDays: num(b.nudgeParentAfterDays),
+      escalateCroAfterDays: num(b.escalateCroAfterDays),
+      sessionReminderHours: num(b.sessionReminderHours),
+      sessionMissedAfterMinutes: num(b.sessionMissedAfterMinutes),
+    },
     simulation: { transientFailureRate: num(b.failureRate) },
     cros: String(b.cros)
       .split('\n')

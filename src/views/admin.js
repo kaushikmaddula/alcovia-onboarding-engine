@@ -109,12 +109,27 @@ const messageRows = (messages) => html`<table><tr><th>When</th><th>To</th><th>Ch
       <td class="msgbody small">${linkify(m.body)}</td></tr>`,
   )}</table>`;
 
+// Stage 6 example: book a mentor session; if nobody marks it attended, the engine
+// treats it as missed and tells the student, parent and CRO.
+function sessionsCard(s, sessions) {
+  const tone = { scheduled: 'warn', attended: 'ok', missed: 'bad' };
+  return html`<div class="card"><h2>Mentor sessions</h2>
+    <form class="row" method="post" action="/admin/students/${s.id}/book-session">
+      <div><label>Session time (IST)</label><input type="datetime-local" name="startsAt" required></div>
+      <div style="align-self:end"><button>Book session</button></div></form>
+    ${sessions.length
+      ? html`<table>${sessions.map((x) => html`<tr><td>${formatIst(x.starts_at)}</td><td>${badge(x.status, tone[x.status])}</td>
+          <td>${x.status === 'scheduled' ? html`<form class="inline" method="post" action="/admin/sessions/${x.id}/attended"><input type="hidden" name="studentId" value="${s.id}"><button>Mark attended</button></form>` : ''}</td></tr>`)}</table>`
+      : html`<p class="muted">No sessions booked yet.</p>`}</div>`;
+}
+
 export function studentPage(ctx, s, { flash, flashErr } = {}) {
   const db = ctx.db;
   const messages = db.prepare('SELECT * FROM messages WHERE student_id = ? ORDER BY created_at DESC, rowid DESC').all(s.id);
   const events = db.prepare('SELECT * FROM events WHERE student_id = ? ORDER BY at DESC, id DESC').all(s.id);
   const history = db.prepare('SELECT * FROM stage_history WHERE student_id = ? ORDER BY at, id').all(s.id);
   const upcoming = upcomingFor(ctx, s.id);
+  const sessions = db.prepare('SELECT * FROM sessions WHERE student_id = ? ORDER BY starts_at DESC').all(s.id);
   const cro = ctx.config().cros.find((c) => c.id === s.cro_id);
   const answers = JSON.parse(s.answers);
   const tree = s.question_tree ? JSON.parse(s.question_tree) : null;
@@ -152,6 +167,7 @@ export function studentPage(ctx, s, { flash, flashErr } = {}) {
       })}</table>
       <p class="muted">${nextQuestion(tree, answers) ? `Next question for this student: "${nextQuestion(tree, answers).text}"` : 'All questions answered.'}
       Content picked for them: ${eligibleContent(tree, answers).map((c) => c.title).join(', ') || 'none yet'}</p></div>` : ''}
+  ${s.stage === 'ACTIVE' ? sessionsCard(s, sessions) : ''}
   <div class="card"><h2>Notification history (${messages.length})</h2>${messageRows(messages)}</div>
   <div class="card"><h2>Timeline</h2><table>${events.map((e) => html`<tr><td class="small" style="width:190px">${formatIst(e.at)}</td><td class="small"><b>${e.type}</b> ${e.detail}</td></tr>`)}</table></div>`;
   return page(s.name, body, { flash, flashErr });
@@ -226,7 +242,9 @@ export function settingsPage(ctx, { flash, flashErr } = {}) {
       <div class="row">${field('retryMaxAttempts', 'Tries per message', c.retry.maxAttempts)}${field('retryBackoff', 'Wait between tries (minutes)', c.retry.backoffMinutes.join(', '))}</div>
       ${field('failureRate', 'Simulated provider failure rate (0 to 1)', c.simulation.transientFailureRate)}
       <h2>Daily engagement check</h2>
-      <div class="row">${field('checkTimeIst', 'Check at (IST)', c.engagement.checkTimeIst)}${field('nudgeParentAfterDays', 'Nudge parent after (days)', c.engagement.nudgeParentAfterDays)}${field('escalateCroAfterDays', 'Escalate to CRO after (days)', c.engagement.escalateCroAfterDays)}</div></div>
+      <div class="row">${field('checkTimeIst', 'Check at (IST)', c.engagement.checkTimeIst)}${field('nudgeParentAfterDays', 'Nudge parent after (days)', c.engagement.nudgeParentAfterDays)}${field('escalateCroAfterDays', 'Escalate to CRO after (days)', c.engagement.escalateCroAfterDays)}</div>
+      <h2>Mentor sessions</h2>
+      <div class="row">${field('sessionReminderHours', 'Remind before (hours)', c.engagement.sessionReminderHours)}${field('sessionMissedAfterMinutes', 'Call it missed after (minutes)', c.engagement.sessionMissedAfterMinutes)}</div></div>
   </div>
   <div class="card"><h2>Message templates</h2><p class="muted">Use {{parentName}}, {{studentName}}, {{studentFirstName}}, {{link}}, {{n}} (reminder number), {{days}}, {{croName}}.</p>
     ${Object.entries(c.templates).map(([key, text]) => html`<label>${key}</label><textarea name="tpl_${key}" rows="2">${text}</textarea>`)}</div>
